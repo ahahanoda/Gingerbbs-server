@@ -2,8 +2,6 @@
   "name": "gingerbbs-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Lightweight JSON BBS server for Android 2.3 (Gingerbread) clients",
-  "engines": {
-    "node": ">=18.0.0"
-  }
+  "type": "module",
+  "description": "Lightweight JSON BBS server for Android 2.3 (Gingerbread) clients"
 }
