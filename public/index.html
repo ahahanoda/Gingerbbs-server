@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GingerBBS - Android 2.3 Retro Board</title>
+  <style>
+    body { background: #0d1117; color: #c9d1d9; font-family: monospace; max-width: 720px; margin: 0 auto; padding: 16px; }
+    h1 { color: #3fb950; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+    .tabs button { background: #161b22; color: #58a6ff; border: 1px solid #30363d; padding: 6px 12px; cursor: pointer; margin-right: 6px; }
+    .tabs button.active { background: #1f6feb; color: #fff; }
+    .form-box { background: #161b22; border: 1px solid #30363d; padding: 12px; margin: 16px 0; }
+    input, textarea { width: 100%; box-sizing: border-box; background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; padding: 8px; margin-bottom: 8px; font-family: monospace; }
+    .post { background: #161b22; border: 1px solid #30363d; padding: 10px; margin-bottom: 10px; }
+    .meta { font-size: 12px; color: #8b949e; margin-bottom: 6px; }
+    .badge { background: #238636; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    .body { white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>&gt;_ GingerBBS (Android 2.3 Network)</h1>
+  <div class="tabs">
+    <button onclick="switchBoard('general')" id="tab-general" class="active">#general</button>
+    <button onclick="switchBoard('devices')" id="tab-devices">#devices</button>
+    <button onclick="switchBoard('dev')" id="tab-dev">#dev</button>
+    <button onclick="loadPosts()">Refresh</button>
+  </div>
+
+  <div class="form-box">
+    <input id="name" placeholder="Name (default: Anonymous)" maxlength="30" />
+    <input id="device" placeholder="Device (e.g. Web Browser / SH-02D)" value="Web Browser" maxlength="40" />
+    <textarea id="body" rows="3" placeholder="Write a message..." maxlength="500"></textarea>
+    <button onclick="sendPost()" style="background:#238636;color:#fff;border:none;padding:8px 16px;cursor:pointer;">Post Message</button>
+  </div>
+
+  <div id="posts">Loading...</div>
+
+  <script>
+    let currentBoard = "general";
+
+    function switchBoard(board) {
+      currentBoard = board;
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + board).classList.add("active");
+      loadPosts();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    async function loadPosts() {
+      const res = await fetch("/api/posts?board=" + currentBoard);
+      const data = await res.json();
+      const container = document.getElementById("posts");
+      if (!data.posts || data.posts.length === 0) {
+        container.innerHTML = "<p>No posts yet.</p>";
+        return;
+      }
+      container.innerHTML = data.posts.map(p => `
+        <div class="post">
+          <div class="meta">
+            <strong>${escapeHtml(p.name)}</strong>
+            <span class="badge">${escapeHtml(p.device)}</span>
+            <span>${new Date(p.createdAt).toLocaleString()}</span>
+          </div>
+          <div class="body">${escapeHtml(p.body)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function sendPost() {
+      const body = document.getElementById("body").value.trim();
+      if (!body) return;
+      await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          board: currentBoard,
+          name: document.getElementById("name").value,
+          device: document.getElementById("device").value,
+          body
+        })
+      });
+      document.getElementById("body").value = "";
+      loadPosts();
+    }
+
+    loadPosts();
+  </script>
+</body>
+</html>
